@@ -5,10 +5,12 @@
 > `"drafting": "mtp"` (≈14% decode) and `"sampling": {"temperature": 0}` (≈20% on real traffic),
 > both of which became mandatory in upstream 0.2.23. Use the 0.1.72 JSON.
 
-> **Short version.** This page publishes the config the box runs *today*, in full, as
-> [`../configs/production-config-0.1.59.json`](../configs/production-config-0.1.59.json).
-> It is a redacted snapshot: **55 args and 45 env entries, with every numeric value preserved**.
-> Only paths, the listening port and the public hostname are placeholders.
+> **Short version.** This page publishes the config the box ran on 2026-11-12, in full.
+> The matching JSON snapshot (`configs/production-config-0.1.59.json`) was **withdrawn on
+> 2026-12-07** — see [`C20`](07-corrections.md). It is still in git history, but it is not shipped
+> next to a current config file on purpose: two keys it lacks break 0.1.72 silently.
+> The prose below is a redacted record: **55 args and 45 env entries, with every numeric value
+> preserved**. Only paths, the listening port and the public hostname are placeholders.
 >
 > Two statements earlier in this repository are now wrong and are corrected here (and as
 > [`C17`](07-corrections.md)): **`--aux-cpus auto` has been removed**, and **`parallel` is back to

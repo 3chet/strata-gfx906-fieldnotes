@@ -15,8 +15,8 @@ Measurement basis: engine **0.1.55**, IQ3_S pack, `parallel: 2`, `--pool-workers
 > `--aux-cpus auto`, is **no longer in production**. Every measurement on this page stands for
 > 0.1.55 and for a 900-token decode window; on 0.1.59 the flag hard-pins prefill helper threads and
 > costs ~61% of prefill, so it was removed. `parallel` is `1` again. For the config the box runs
-> today, use [`configs/production-config-0.1.59.json`](../configs/production-config-0.1.59.json)
-> and [`docs/16`](16-production-config-0.1.59.md).
+> today, use [`configs/production-config-0.1.72.json`](../configs/production-config-0.1.72.json)
+> and [`docs/17`](17-production-config-0.1.72.md); the 0.1.59 walkthrough is [`docs/16`](16-production-config-0.1.59.md).
 
 ---
 

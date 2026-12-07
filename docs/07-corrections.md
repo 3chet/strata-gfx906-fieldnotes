@@ -28,7 +28,10 @@ evidence → what it changes.**
 | C14 | 🔴 high | Overlapping the CPU pool with the GPU is untapped and worth **+18–27%** | **Already implemented** (`expert_source.cpp:3720`, plan published before the CPU works). The real ceiling is **+6–7%**, and 67% of the CPU share is structurally exposed |
 | C15 | 🔴 high | End-to-end decode across a restart is the way to A/B a flag; one component of the window is a valid proxy | **Both fail below ~3%.** The restart ramp is worth **3.7 tok/s**, larger than any effect tested; a single component drifts with the hit rate (`−5.1%` then `+3.0%` for one flag). Sum the four components and stay in one process |
 | C16 | 🟠 medium | The CPU expert kernel runs at **24.5% of peak**, so an AVX2 rewrite is worth +3–8% | **Int8 divided by an FP32 peak.** Really **~12%**, on a component that is only **14.3%** of the window. The rewrite is **closed**; the open question is a 4× gap in GB/s per core, not an efficiency ratio |
-| C17 | 🔴 high | `--aux-cpus auto` is +1.26% and in production; `parallel: 2` is the current setting | **Both reverted on 0.1.59.** `--aux-cpus auto` hard-pins prefill threads (**~61% prefill loss**); `parallel` is **1**. Config: [`configs/production-config-0.1.59.json`](../configs/production-config-0.1.59.json) |
+| C17 | 🔴 high | `--aux-cpus auto` is +1.26% and in production; `parallel: 2` is the current setting | **Both reverted on 0.1.59.** `--aux-cpus auto` hard-pins prefill threads (**~61% prefill loss**); `parallel` is **1**. Config: [`docs/16`](16-production-config-0.1.59.md) |
+| C18 | 🔴 high | `--pipeline-windows 2` is rejected: −26.6% prefill | **Its arm was not measuring it.** `--batch` had silently disabled it. Adopted; +10–18%. See [`§C18`](#c18-pipeline-windows-2-was-never-rejected--batch-was-disabling-it) |
+| C19 | 🔴 high | The 0.1.59 config is the one to copy | **Not onto 0.1.72.** It lacks `"drafting": "mtp"` (≈14%) and `"sampling": {"temperature": 0}` (≈20%), both mandatory since 0.2.23 and both silent. See [`§C19`](#c19-two-keys-became-mandatory-in-upstream-0223-and-both-fail-silently) |
+| C20 | 🟠 medium | Ship both config files side by side, with a "do not copy" note on the old one | **Withdrawn.** A note is not a gate. Only [`0.1.72`](../configs/production-config-0.1.72.json) ships; the 0.1.59 file lives in git history and in [`docs/16`](16-production-config-0.1.59.md). See [`§C20`](#c20-the-0159-config-file-was-withdrawn) |
 
 Plus four gaps that would mislead a careful reader: [§G1](#g1-process-age-is-a-variance-input)
 (process age), [§G2](#g2-cjk-prompt-tokens-per-character), [§G3](#g3-metrics-spec-is-not-argv-spec),
@@ -610,8 +613,8 @@ round explicitly documented that its instruments cannot resolve 1–3% effects; 
 that an effect resolved *inside the decode window* could be dwarfed by a cost *outside* it. A version
 label alone was not enough — the regime has to travel with the number.
 
-**What changes.** The flag is absent from
-[`configs/production-config-0.1.59.json`](../configs/production-config-0.1.59.json), which carries
+**What changes.** The flag is absent from the 0.1.59 config written out in
+[`docs/16`](16-production-config-0.1.59.md), which carries
 `parallel: 1`. The 11-02 README text is left as history with an inline pointer, by the convention
 used for C1 and C12. The parameter layer is now **closed**: no untried flag remains above ~1%,
 and the remaining limit is the 36% host-side GPU idle documented in [`docs/16 §6`](16-production-config-0.1.59.md).
@@ -675,6 +678,31 @@ need one request that **omits** `temperature` — the only way this shows up.
 
 **Lesson.** A probe that pins every parameter cannot see a default that changed. After an upgrade,
 measure at least one request with the defaults a real client would send.
+
+---
+
+## C20. The 0.1.59 config file was withdrawn
+
+**What I did.** [`configs/`](../configs/) carried two configs: the current one and
+`production-config-0.1.59.json`, the latter labelled "do not copy onto 0.1.72". Both were valid JSON,
+both were complete, both were `.json` files in a directory named `configs/`, and the difference
+between them lived entirely in a note.
+
+**What is true.** That arrangement has no gate. A reader who opens `configs/` and picks by filename
+gets the older file half the time, and the label that says otherwise is on the page he skipped. C19 is
+the case in point: the two files differ by less than 30 lines and the missing 30 lines cost 14% and
+20% of decode without a single log line. The repository already learned this shape in C1 and C17 —
+*the thing people copy is not the thing you annotated.*
+
+**What changes.** `production-config-0.1.59.json` is **removed**, not just deprecated. It remains
+reachable at `git show 4d8b366:configs/production-config-0.1.59.json`, and the full prose walkthrough
+stays as [`docs/16`](16-production-config-0.1.59.md) — history is still published, it is just no
+longer *downloadable as a config*. Every link that pointed at the file now points at `docs/16` or at
+the 0.1.72 JSON.
+
+**Lesson.** A superseded artifact should not sit in the same directory, with the same extension, as
+the live one. Keep the record, delete the artifact. "Marked deprecated" is a convention; "removed" is
+a constraint, and only one of the two survives a reader in a hurry.
 
 ---
 

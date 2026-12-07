@@ -38,7 +38,7 @@
 
 | | |
 |---|---|
-| **新配置文件** | [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)——**59 个 args / 43 个 env**，逐项说明见 [`docs/17`](docs/17-production-config-0.1.72.md)。0.1.59 那份保留并标注为已取代 |
+| **新配置文件** | [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)——**59 个 args / 43 个 env**，逐项说明见 [`docs/17`](docs/17-production-config-0.1.72.md)。0.1.59 那份已**撤下**（[`C20`](docs/07-corrections.md)），只留散文版 [`docs/16`](docs/16-production-config-0.1.59.md) |
 | **两个键不再是可选的** | 自 upstream **0.2.23** 起，缺 `"drafting": "mtp"` 会掉 **≈14%**（缺省走 `auto` 优先选 DFlash2，而分层切分把它挡掉了），缺 `"sampling": {"temperature": 0}` 在真实流量上掉 **≈20%**（贪心白名单只有 `qwen35moe`，本包 arch 是 `qwen4exp`）。两处都**不打任何日志**。见 [`C19`](docs/07-corrections.md) |
 | **`--pipeline-windows 2` 是采纳的，不是否决** | 下面结论表原来写 −26.6%，那一臂测的是被 `--batch` 静默关掉的开关。已在原位更正——[`C18`](docs/07-corrections.md) |
 | **上游领先四个版本，但没有影响** | v0.2.24 → **v0.2.28**（2026-12-05）。这段区间的引擎改动全部在 **q4lite（Qwen4-lite）、CUDA、SYCL**；本包走的 `engine/src/qwen35` 最后一次改动是 **2026-11-30**。gfx906 上无可达改动 |
@@ -55,7 +55,7 @@
 
 | | |
 |---|---|
-| **一份真配置** | [`configs/production-config-0.1.59.json`](configs/production-config-0.1.59.json)——现役配置原样，**55 个 args / 45 个 env 数值全保留**，只把路径、端口、域名换成占位符。逐项说明见 [`docs/16`](docs/16-production-config-0.1.59.md) |
+| **一份真配置** | [`docs/16`](docs/16-production-config-0.1.59.md)——现役配置原样，**55 个 args / 45 个 env 数值全保留**，只把路径、端口、域名换成占位符。对应的 JSON 快照 **2026-12-07 已撤下**（见 [`C20`](docs/07-corrections.md)）；现役文件是 [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json) |
 | **两条纠错** | `--aux-cpus auto` **已删**（硬绑 prefill 线程，在 0.1.59 上 **prefill 掉 ~61%**）；`parallel` **回到 `1`**（双并发重测合计 75.13，但单流 −13.3%）。记为 [`C17`](docs/07-corrections.md) |
 | **引擎** | 相对 10-23 已从 0.1.48 → **0.1.59**（v0.2.13 + 11 个本机 gfx906 补丁）。decode 热态 **56.2 tok/s**、天花板 **59.1**；71K 的 prefill **845** |
 | **参数层已结案** | 没有预期收益 >1% 的未试开关了。剩下的是结构瓶颈：每个 decode 窗口 **36% 的 GPU 空转**在主机侧，`wait` 占 26.80 ms 里的 72.6% |
@@ -83,8 +83,7 @@
 > 下面「硬件与基线」按**现状**更新，历史表保留原版本标注。
 >
 > **2026-11-12 更新**：引擎现为 **0.1.59**，`parallel` **回到 `1`**（上面的 `2` 已回退）。
-> 完整现役配置见 [`configs/production-config-0.1.59.json`](configs/production-config-0.1.59.json)，
-> 说明见 [`docs/16`](docs/16-production-config-0.1.59.md)。
+> 那个时期的现役配置全文见 [`docs/16`](docs/16-production-config-0.1.59.md)；它的 JSON 快照已撤下。
 
 ---
 
@@ -251,7 +250,6 @@ docs/
   17-production-config-0.1.72.md  ★ 现役配置；两个必填键，以及单卡警告
 configs/
   production-config-0.1.72.json  ★ 脱敏快照：59 args / 43 env，路径与端口为占位符
-  production-config-0.1.59.json  11-12 的快照，55 args / 45 env——不要抄到 0.1.72 上
 scripts/
   measure_steady.sh             decode：预热 + 采样，用命中率验证是否真到平台
   measure_prefill.py            prefill：每请求换 nonce、强制 `reused == 0`、数据取自 /metrics

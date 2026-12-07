@@ -38,7 +38,7 @@ nothing**. That ratio is the useful part.
 
 | | |
 |---|---|
-| **A new config file** | [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json) — **59 args / 43 env**, walkthrough in [`docs/17`](docs/17-production-config-0.1.72.md). The 0.1.59 file is kept as history and marked superseded |
+| **A new config file** | [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json) — **59 args / 43 env**, walkthrough in [`docs/17`](docs/17-production-config-0.1.72.md). The 0.1.59 file has been **withdrawn** ([`C20`](docs/07-corrections.md)); its walkthrough stays as [`docs/16`](docs/16-production-config-0.1.59.md) |
 | **Two keys are not optional any more** | Since upstream **0.2.23**, a config without `"drafting": "mtp"` loses **≈14%** (the default prefers DFlash2, which a layer split disqualifies) and one without `"sampling": {"temperature": 0}` loses **≈20% on real traffic** (the greedy allowlist is `qwen35moe`; this pack is `qwen4exp`). Neither prints a warning. See [`C19`](docs/07-corrections.md) |
 | **`--pipeline-windows 2` is adopted, not rejected** | The TL;DR table below said −26.6%; that arm was measuring a flag `--batch` had silently disabled. Corrected in place — [`C18`](docs/07-corrections.md) |
 | **Upstream is four releases ahead and it does not matter** | v0.2.24 → **v0.2.28** (2026-12-05). Every engine change in that range is **q4lite (Qwen4-lite), CUDA and SYCL**; `engine/src/qwen35` — the path this pack runs — last moved **2026-11-30**. Nothing reaches gfx906 |
@@ -55,7 +55,7 @@ zero-reuse prefill **348 @ 4K / 503 @ 8K / 550 @ 16K / 734 @ 32K / 921 @ 100K**;
 
 | | |
 |---|---|
-| **A real config file** | [`configs/production-config-0.1.59.json`](configs/production-config-0.1.59.json) — the running config with **55 args / 45 env values preserved**, only paths, port and hostname redacted. Walkthrough: [`docs/16`](docs/16-production-config-0.1.59.md) |
+| **A real config file** | [`docs/16`](docs/16-production-config-0.1.59.md) — the running config with **55 args / 45 env values preserved**, only paths, port and hostname redacted. The JSON snapshot itself was **withdrawn 2026-12-07** ([`C20`](docs/07-corrections.md)); the current file is [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json) |
 | **Two corrections** | `--aux-cpus auto` **removed** (it hard-pins prefill threads: **~61% prefill loss** on 0.1.59), and `parallel` **back to `1`** (two-stream re-test: 75.13 combined but −13.3% single-stream). Recorded as [`C17`](docs/07-corrections.md) |
 | **Engine** | 0.1.48 → **0.1.59** since the 10-23 notes (v0.2.13 plus 11 local gfx906 patches). Decode **56.2 tok/s** hot, measured ceiling **59.1**; prefill **845** at 71K tokens |
 | **The parameter layer is closed** | No untried flag left above ~1%. What remains is structural: **36% of each decode window is GPU idle** on host-side work, and `wait` alone is 72.6% of 26.80 ms |
@@ -84,9 +84,8 @@ Full write-ups: [`docs/14`](docs/14-host-side-switches.md) (the knobs and the tw
 > state and the historical tables keep their own version labels — see the version discipline note there.
 >
 > **Update 2026-11-12:** engine is now **0.1.59** and `parallel` is **back to `1`** — the `2` above
-> was reverted. The full running config is published as
-> [`configs/production-config-0.1.59.json`](configs/production-config-0.1.59.json), explained in
-> [`docs/16`](docs/16-production-config-0.1.59.md).
+> was reverted. The running config of that era is written out in
+> [`docs/16`](docs/16-production-config-0.1.59.md); its JSON snapshot has since been withdrawn.
 
 ---
 
@@ -232,7 +231,6 @@ docs/
   17-production-config-0.1.72.md  ★ the config as it runs now; two mandatory keys, and the single-card warning
 configs/
   production-config-0.1.72.json  ★ redacted snapshot: 59 args / 43 env, placeholders for paths + port
-  production-config-0.1.59.json  the 11-12 snapshot, 55 args / 45 env — do not copy onto 0.1.72
 scripts/
   measure_steady.sh             decode: pre-condition + measure, with the hit-rate plateau check
   measure_prefill.py            prefill: nonce per request, `reused == 0` enforced, reads /metrics
