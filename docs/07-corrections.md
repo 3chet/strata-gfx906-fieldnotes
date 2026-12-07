@@ -621,6 +621,63 @@ alongside the verdicts, and re-check that the two agree before anyone copies eit
 
 ---
 
+## C18. `--pipeline-windows 2` was never rejected — `--batch` was disabling it
+
+**What I wrote.** The [README verdict table](../README.md) still lists
+`--pipeline-windows 2` as **❌ rejected, −26.6% prefill, spread ×135**.
+
+**What is true.** That verdict measured a flag that was **not running**. `--batch` resets
+`--pipeline-windows` to 0 on the auto path with no log line; the only tell is the banner,
+`is off: not with --batch slots`. [`docs/16 §3`](16-production-config-0.1.59.md) already says so, and
+the flag has been in the running config since the `--batch` removal:
+
+| | 2026-10 value | after the `--batch` removal |
+|---|---|---|
+| `--pipeline-windows 2` | −26.6% (flag disabled) | **adopted, +10–18% across the two windows tested** |
+| `--batch` | present, injected by `parallel: 2` | absent; `parallel: 1` |
+
+**Why the error happened.** The A/B was sound; the arm was empty. A flag that the loader silently
+overrides produces a *very* clean negative result, because both arms are the same binary in the same
+configuration. This is the third instance of the same failure mode in this repository (C1, C17, here):
+**check the banner, not the argument you passed.**
+
+**What changes.** The verdict in the README table is corrected in place, and `--pipeline-windows 2` is
+carried in both config files. `docs/16` was already right; the table had drifted from it.
+
+**Lesson.** When two pages of the same repository disagree about a flag, the *older* one is not
+automatically the history. Here the newer page corrected the older table, and the table was the page
+people copy from.
+
+---
+
+## C19. Two keys became mandatory in upstream 0.2.23, and both fail silently
+
+**What I wrote.** [`docs/16`](16-production-config-0.1.59.md) publishes a complete config for 0.1.59.
+It is complete *for 0.1.59*. Two keys that did not exist as hazards then became load-bearing in
+**0.2.23**, and the config carried neither.
+
+**What is true.** Both fail without an error, a warning, or a log line:
+
+| Missing key | What the server does instead | Cost |
+|---|---|---|
+| `"drafting": "mtp"` | treats it as `auto`, and `auto` prefers **DFlash2** over MTP — which a layer split disqualifies, so drafting lands on a path that cannot run at speed | **≈14% decode** |
+| `"sampling": {"temperature": 0}` | since 0.2.23 the greedy allowlist is `GREEDY_FOR_DRAFTS = { qwen35moe }`; this pack is arch **`qwen4exp`**, not on it, so real traffic runs at the served default (0.7 + penalty) | **≈20% decode on real traffic** |
+
+**Why the error happened.** Every probe in this repository hard-codes `temperature: 0` in the request
+body, so every probe kept returning the correct greedy number while real traffic ran 20% slower. The
+harness and the workload disagreed, and the harness was the one being read — which is C9 and C12 again
+in a new place.
+
+**What changes.** Both keys are in
+[`configs/production-config-0.1.72.json`](../configs/production-config-0.1.72.json), and
+[`docs/17 §2`](17-production-config-0.1.72.md) states why they are not optional. The probe scripts now
+need one request that **omits** `temperature` — the only way this shows up.
+
+**Lesson.** A probe that pins every parameter cannot see a default that changed. After an upgrade,
+measure at least one request with the defaults a real client would send.
+
+---
+
 ## G1. Process age is a variance input
 
 `docs/02` tells you to build your null from two arms on two different restarts. It does not tell you

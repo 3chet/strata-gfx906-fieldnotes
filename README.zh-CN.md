@@ -26,10 +26,28 @@
 > **前缀是冷的、复用率 0%**。同一个引擎在同一会话里连续追问是 **44~48 tok/s**，最高 49。
 > 用正确的尺子量，这次模型升级是净赚的。见 [`docs/12-multiturn-probe.md`](docs/12-multiturn-probe.md)。
 >
-> **2026-11-12 起有一份权威配置文件**：
-> [`configs/production-config-0.1.59.json`](configs/production-config-0.1.59.json)，说明见
-> [`docs/16`](docs/16-production-config-0.1.59.md)。又有两条结论被推翻（`--aux-cpus auto` 已删、
-> `parallel` 回到 `1`），见 [`C17`](docs/07-corrections.md)。**要抄配置请拿 JSON，不要抄十月的正文。**
+> **权威配置现在是 [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)**
+> （2026-12-07），说明见 [`docs/17`](docs/17-production-config-0.1.72.md)。0.1.59 那份留作历史，
+> **不能照抄到 0.1.72 上**——它缺两个在 upstream 0.2.23 才变成必填的键（[`C19`](docs/07-corrections.md)）。
+> 更早已有两条结论在这里被推翻（`--aux-cpus auto` 已删、`parallel` 回到 `1`），见
+> [`C17`](docs/07-corrections.md)。**要抄配置请拿 JSON，不要抄正文。**
+
+---
+
+## 2026-12-07 引擎 0.1.72，和两个变成必填的键
+
+| | |
+|---|---|
+| **新配置文件** | [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)——**59 个 args / 43 个 env**，逐项说明见 [`docs/17`](docs/17-production-config-0.1.72.md)。0.1.59 那份保留并标注为已取代 |
+| **两个键不再是可选的** | 自 upstream **0.2.23** 起，缺 `"drafting": "mtp"` 会掉 **≈14%**（缺省走 `auto` 优先选 DFlash2，而分层切分把它挡掉了），缺 `"sampling": {"temperature": 0}` 在真实流量上掉 **≈20%**（贪心白名单只有 `qwen35moe`，本包 arch 是 `qwen4exp`）。两处都**不打任何日志**。见 [`C19`](docs/07-corrections.md) |
+| **`--pipeline-windows 2` 是采纳的，不是否决** | 下面结论表原来写 −26.6%，那一臂测的是被 `--batch` 静默关掉的开关。已在原位更正——[`C18`](docs/07-corrections.md) |
+| **上游领先四个版本，但没有影响** | v0.2.24 → **v0.2.28**（2026-12-05）。这段区间的引擎改动全部在 **q4lite（Qwen4-lite）、CUDA、SYCL**；本包走的 `engine/src/qwen35` 最后一次改动是 **2026-11-30**。gfx906 上无可达改动 |
+| **机器变了** | 2026-12-07 实测：**单卡**（不是双卡）、**64 GB / 可见 60.72 GiB**（不是 80 GB），而双卡配置在这台机器上跑不起来。抄之前先读 [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not) |
+
+**这份配置跑出来的基线（2026-12-01，双卡，0.1.72）：** 真实流量 decode **52.3 tok/s** [51.5, 52.9]
+（378 条 / 2320 万 token），专家缓存命中 **94.3%**，投机接受率 **78.8%**；零复用 prefill
+**4K 348 / 8K 503 / 16K 550 / 32K 734 / 100K 921**；8~10 万 token 续聊暖 TTFT **2.2~2.4 s**。
+完整表见 [`docs/17 §6`](docs/17-production-config-0.1.72.md)。
 
 ---
 
@@ -92,8 +110,8 @@
 | **`STRATA_PREFILL_RING=384`** | ✅ **采纳** | layer split 会把 ring 偷偷压成 96。恢复到 384 = **prefill +3.8%**，**不占常驻显存** |
 | `--prefill auto:16384` | ✅ **保留** | 与 ring 384 配对。8192 与它打平；**20992 掉 25.4%**（t = −6.11） |
 | `--max-context 131072` | ⚠️ **已回退** | 同一个 ctx 现在给 13,767 槽，131072 只有 12,377——删 batch 赚得比降 ctx 多 |
-| `--pipeline-windows 2` | ❌ 否决 | prefill **−26.6%**，抖动放大 135 倍。而且 `--batch` 一直在静默关掉它 |
-| `--conversation-cache-mib` | ⛔ **已作废** | 别再手配。0.1.45 上它 22 MB/s、必撞 60 s watchdog；**0.1.48 在启动时按空闲内存自定容量**，停泊 1.5~4.1 GB/s。默认就开着，4 个会话 |
+| `--pipeline-windows 2` | ✅ **已采纳**（12-07 更正——[`C18`](docs/07-corrections.md)） | 原来记的 ❌ 测的是一个被 `--batch` **静默关掉**的开关；没有 `--batch` 时它是 **+10~18%**，而且一直都在配置里 |
+| `--conversation-cache-mib` | ⚠️ **要写死，不是作废**（12-07 更正） | 下面那条 ⛔ 写于"缓存按空闲内存自定"、机器还是 48 GB 的时代。现役配置明确写 **40960 MiB / 32 槽**：`--mmap-experts` 还要吃 ~58 GiB 页缓存，自定容量会算错，prefill 先崩 |
 | `--lookup-chain 3` | ❌ 否决 | prose 上每请求多提 3.5 个草稿，接受率 82.1% → 79.6%，吞吐只 +0.08 tok/s |
 | `--suffix-draft 0` | ❌ 否决 | echo 上 −6.7%，是噪声底的 1.7 倍。**默认值 3 在做正功** |
 | `--mtp-q4 all` | ❌ 否决 | draft 层显存 **912 → 949 MiB 反向增加**。Q4 是额外加载，不是替换 |
@@ -170,14 +188,19 @@
 
 ## 硬件与基线
 
+> **2026-12-07**：下表是 **2026-11-02 ~ 11-12** 的状态——双卡、80 GB、引擎 0.1.55。
+> 当前是 **单卡、64 GB / 可见 60.72 GiB、引擎 0.1.72**，见
+> [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not)。
+> 双卡的数字**不能**搬到单卡上，单卡还没重测。
+
 | | |
 |---|---|
-| 显卡 | 2× AMD Radeon Pro VII 16 GB（gfx906，`sramecc-`、`xnack-`） |
+| 显卡 | 2× AMD Radeon Pro VII 16 GB（gfx906，`sramecc-`、`xnack-`）——**2026-12-07 起只有 1 张**，PCIe **Gen3 ×8** |
 | CPU | AMD Ryzen 5 2600——**6 物理核 / 12 线程**，无 AVX-512（只有 AVX2） |
-| 内存 | **80 GB**（32+16+16+16 @ 2133 MT/s）。r17~r33 那时是 48 GB（8+16+8+16 @ 1866） |
+| 内存 | 80 GB（32+16+16+16 @ 2133 MT/s）是这一段的值；r17~r33 是 48 GB（8+16+8+16 @ 1866）；**2026-12-07 起 64 GB / 3 条 / 1866 MT/s / 可见 60.72 GiB** |
 | 模型 | Qwen3.8-Flash-Next **IQ3_S**，约 48.5 GB mmap。r17~r33 测的是 **IQ3_XXS**，约 47 GB |
-| 引擎 | 现在是 **0.1.55**。r27~r33 跑 0.1.46/0.1.48；r17/r18 跑 0.1.44.1（`build-714`） |
-| 切分 | `--layer-split auto` → 层 0–25 / 26–47，**`parallel: 2`**。r17~r33 是 `parallel: 1` |
+| 引擎 | 这一段是 **0.1.55**；**2026-12-02 起 0.1.72**（upstream v0.2.24 + 本地 gfx906 补丁）。r27~r33 跑 0.1.46/0.1.48；r17/r18 跑 0.1.44.1（`build-714`） |
+| 切分 | `--layer-split auto` → 层 0–25 / 26–47，`parallel: 2`——**`parallel` 已于 2026-11-12 改回 `1`**（[`C17`](docs/07-corrections.md)）。r17~r33 是 `parallel: 1` |
 
 **当前基线**（0.1.55，IQ3_S，`parallel: 2`，900-token 请求）：单流 **47.8 tok/s**（命中 0.975），
 双流合计 **82~84 tok/s**（1.95×）。prefill：8K 485、16K 505~520、20K 570、33K 654、**74K 820~865**。
@@ -224,9 +247,11 @@ docs/
   13-engine-0.1.48.md           ★ 升到 0.1.48.1：代价是什么，以及 70 s → 3 s 的收益
   14-host-side-switches.md      ★ 最后三个主机侧旋钮，以及两个在说谎的仪器
   15-why-decode-stops.md        ★ 天花板：四条不成立的解释，两条成立的
-  16-production-config-0.1.59.md  ★ 现役配置全文；C17 推翻两条 11-02 结论
+  16-production-config-0.1.59.md  11-12 的配置；已被 17 取代，留作历史
+  17-production-config-0.1.72.md  ★ 现役配置；两个必填键，以及单卡警告
 configs/
-  production-config-0.1.59.json  脱敏快照：55 args / 45 env，路径与端口为占位符
+  production-config-0.1.72.json  ★ 脱敏快照：59 args / 43 env，路径与端口为占位符
+  production-config-0.1.59.json  11-12 的快照，55 args / 45 env——不要抄到 0.1.72 上
 scripts/
   measure_steady.sh             decode：预热 + 采样，用命中率验证是否真到平台
   measure_prefill.py            prefill：每请求换 nonce、强制 `reused == 0`、数据取自 /metrics

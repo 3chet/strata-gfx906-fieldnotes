@@ -1,5 +1,10 @@
 # The configuration as it actually runs (2026-11-12, engine 0.1.59)
 
+> ⛔ **Superseded by [`17`](17-production-config-0.1.72.md) (2026-12-07, engine 0.1.72).**
+> This page is kept as history. On 0.1.72 the config below is **unsafe to copy**: it lacks
+> `"drafting": "mtp"` (≈14% decode) and `"sampling": {"temperature": 0}` (≈20% on real traffic),
+> both of which became mandatory in upstream 0.2.23. Use the 0.1.72 JSON.
+
 > **Short version.** This page publishes the config the box runs *today*, in full, as
 > [`../configs/production-config-0.1.59.json`](../configs/production-config-0.1.59.json).
 > It is a redacted snapshot: **55 args and 45 env entries, with every numeric value preserved**.

@@ -1,13 +1,18 @@
 # Hardware and baseline
 
+> **Status (2026-12-07).** Everything on this page is measured in the **2026-10-31 era**: 2 cards,
+> 48 GB of RAM, engine 0.1.44/0.1.45. The box has changed twice since (48 → 80 → **64 GB**, 2 cards →
+> **1 card**), so treat the tables below as history with their own version labels, not as "the machine".
+> Current hardware, current config and what the single-card state means: [`17 §5`](17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not).
+
 ## The machine
 
 | | |
 |---|---|
-| GPUs | 2× AMD Radeon Pro VII 16 GB, **gfx906**, wave64 |
+| GPUs | 2× AMD Radeon Pro VII 16 GB, **gfx906**, wave64 — *(1 card as of 2026-12-07)* |
 | GPU arch flags | `sramecc-`, `xnack-` (no ECC control, no XNACK) |
 | CPU | AMD Ryzen 5 2600 — **6 physical / 12 logical**, AVX2 only (**no AVX-512**) |
-| RAM | 48 GB |
+| RAM | 48 GB *(this page's era; 80 GB from 2026-11-02, **64 GB / 60.72 GiB visible** from 2026-12-07)* |
 | Storage | SSD; experts are `--mmap-experts`, read through the OS file cache |
 | OS | Ubuntu, kernel as shipped; ROCm from the community gfx906 build |
 | Runtime | Strata inside Docker — **0.1.45 today**; the r17/r18 A/B below ran on **0.1.44.1** |

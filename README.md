@@ -25,11 +25,29 @@ nothing**. That ratio is the useful part.
 > same engine on a real conversation decodes **44–48 tok/s**, up to 49. Measured properly, the model
 > upgrade was a net win. See [`docs/12-multiturn-probe.md`](docs/12-multiturn-probe.md).
 >
-> **As of 2026-11-12 there is a canonical config file**:
-> [`configs/production-config-0.1.59.json`](configs/production-config-0.1.59.json), with a
-> walkthrough in [`docs/16`](docs/16-production-config-0.1.59.md). Two more verdicts were reversed
+> **The canonical config is now [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)**
+> (2026-12-07), with a walkthrough in [`docs/17`](docs/17-production-config-0.1.72.md). The 0.1.59 file
+> is kept as history and **must not be copied onto 0.1.72** — it lacks two keys that became mandatory in
+> upstream 0.2.23 ([`C19`](docs/07-corrections.md)). Two earlier verdicts were already reversed here
 > (`--aux-cpus auto` removed, `parallel` back to `1`) — see [`C17`](docs/07-corrections.md).
-> **If you want the config, take the JSON, not the October prose.**
+> **If you want the config, take the JSON, not the prose.**
+
+---
+
+## 2026-12-07: engine 0.1.72, and two keys that became mandatory
+
+| | |
+|---|---|
+| **A new config file** | [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json) — **59 args / 43 env**, walkthrough in [`docs/17`](docs/17-production-config-0.1.72.md). The 0.1.59 file is kept as history and marked superseded |
+| **Two keys are not optional any more** | Since upstream **0.2.23**, a config without `"drafting": "mtp"` loses **≈14%** (the default prefers DFlash2, which a layer split disqualifies) and one without `"sampling": {"temperature": 0}` loses **≈20% on real traffic** (the greedy allowlist is `qwen35moe`; this pack is `qwen4exp`). Neither prints a warning. See [`C19`](docs/07-corrections.md) |
+| **`--pipeline-windows 2` is adopted, not rejected** | The TL;DR table below said −26.6%; that arm was measuring a flag `--batch` had silently disabled. Corrected in place — [`C18`](docs/07-corrections.md) |
+| **Upstream is four releases ahead and it does not matter** | v0.2.24 → **v0.2.28** (2026-12-05). Every engine change in that range is **q4lite (Qwen4-lite), CUDA and SYCL**; `engine/src/qwen35` — the path this pack runs — last moved **2026-11-30**. Nothing reaches gfx906 |
+| **The box changed underneath the notes** | **1 card** (not 2) and **64 GB / 60.72 GiB** (not 80) as of 2026-12-07, and the 2-card config does not run on it. Read [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not) before copying anything |
+
+**Baseline this config produced (2026-12-01, 2 cards, 0.1.72):** decode **52.3 tok/s** [51.5, 52.9] on
+real traffic (378 requests / 23.2 M tokens), expert-cache hit **94.3%**, draft acceptance **78.8%**;
+zero-reuse prefill **348 @ 4K / 503 @ 8K / 550 @ 16K / 734 @ 32K / 921 @ 100K**; warm TTFT on an
+80–100K continuation **2.2–2.4 s**. Full table in [`docs/17 §6`](docs/17-production-config-0.1.72.md).
 
 ---
 
@@ -94,8 +112,8 @@ Full write-ups: [`docs/12`](docs/12-multiturn-probe.md) · [`docs/13`](docs/13-e
 | **`STRATA_PREFILL_RING=384`** | ✅ **adopted** | A layer split silently shrinks the ring to 96. Restoring 384 = **+3.8% prefill**, **zero resident VRAM** |
 | `--prefill auto:16384` | ✅ **kept** | Matched with ring 384. 8192 ties it; **20992 is −25.4%** (t = −6.11) |
 | `--max-context 131072` | ⚠️ **reverted** | The same context now yields 13,767 slots vs 12,377 at 131072 — dropping `--batch` bought more than lowering the context |
-| `--pipeline-windows 2` | ❌ rejected | −26.6% prefill, spread ×135. And `--batch` had been silently disabling it |
-| `--conversation-cache-mib` | ⛔ **obsolete** | Never set it by hand again. On 0.1.45 it parked at 22 MB/s and died in the 60 s watchdog; **0.1.48 sizes the cache from free RAM at startup** and parks at 1.5–4.1 GB/s. On, by default, 4 sessions |
+| `--pipeline-windows 2` | ✅ **adopted** *(corrected 12-07 — [`C18`](docs/07-corrections.md))* | The ❌ originally recorded here measured a flag that `--batch` had **silently disabled**; without `--batch` it is **+10–18%**, and it has been in the config since |
+| `--conversation-cache-mib` | ⚠️ **pinned, not obsolete** *(corrected 12-07)* | The ⛔ below was written while the cache self-sized from free RAM on a 48 GB box. The running config pins **40960 MiB / 32 slots**: on a machine that also needs a ~58 GiB page cache for `--mmap-experts`, self-sizing picks wrong and prefill collapses |
 | `--lookup-chain 3` | ❌ rejected | Adds 3.5 draft tokens/request on prose; acceptance falls 82.1% → 79.6%; throughput +0.08 tok/s |
 | `--suffix-draft 0` | ❌ rejected | −6.7% on echo, 1.7× the noise floor. The default (3) is doing real work |
 | `--mtp-q4 all` | ❌ rejected | Draft layer **grows** 912 → 949 MiB. The Q4 copy is loaded *in addition*, not instead |
@@ -148,14 +166,19 @@ setting neutral. Fixing that changed the verdicts.
 
 ## Hardware and baseline
 
+> **2026-12-07:** the rows below are the **2026-11-02 … 11-12** state — 2 cards, 80 GB, engine 0.1.55.
+> Current: **1 card, 64 GB / 60.72 GiB, engine 0.1.72** — see
+> [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not).
+> Nothing in the 2-card numbers transfers to the single-card state; they have not been re-measured yet.
+
 | | |
 |---|---|
-| GPUs | 2× AMD Radeon Pro VII 16 GB (gfx906, **no `sramecc-`, xnack-**) |
+| GPUs | 2× AMD Radeon Pro VII 16 GB (gfx906, **no `sramecc-`, xnack-**) — *(1 card since 2026-12-07)* |
 | CPU | AMD Ryzen 5 2600 — **6 physical cores / 12 threads**, no AVX-512 (AVX2 only) |
-| RAM | **80 GB** (32+16+16+16 @ 2133 MT/s). It was 48 GB (8+16+8+16 @ 1866) for r17–r33 |
+| RAM | 80 GB (32+16+16+16 @ 2133 MT/s) at this point; 48 GB (8+16+8+16 @ 1866) for r17–r33; **64 GB / 3 DIMMs / 1866 MT/s / 60.72 GiB visible** from 2026-12-07 |
 | Model | Qwen3.8-Flash-Next, **IQ3_S**, ~48.5 GB mmap'd. r17–r33 measured **IQ3_XXS**, ~47 GB |
-| Engine | **0.1.55** today. r27–r33 on 0.1.46/0.1.48; r17/r18 on 0.1.44.1 (`build-714`) |
-| Split | `--layer-split auto` → layers 0–25 / 26–47, **`parallel: 2`**. r17–r33 ran `parallel: 1` |
+| Engine | **0.1.55** at the time of these rows; **0.1.72** (upstream v0.2.24 + the local gfx906 patches) since 2026-12-02. r27–r33 on 0.1.46/0.1.48; r17/r18 on 0.1.44.1 (`build-714`) |
+| Split | `--layer-split auto` → layers 0–25 / 26–47 with `parallel: 2` — **`parallel` was reverted to `1` on 2026-11-12** ([`C17`](docs/07-corrections.md)). r17–r33 ran `parallel: 1` |
 
 **Current baseline (0.1.55, IQ3_S, `parallel: 2`, 900-token requests):** single stream **47.8 tok/s**
 at hit 0.975, two streams **82–84 tok/s** combined (1.95×). Prefill: 485 at 8K, 505–520 at 16K,
@@ -205,9 +228,11 @@ docs/
   13-engine-0.1.48.md           ★ upgrading to 0.1.48.1: what it costs, and the 70 s → 3 s payoff
   14-host-side-switches.md      ★ the last three knobs, and the two instruments that were lying
   15-why-decode-stops.md        ★ the ceiling: four explanations that do not survive, two that do
-  16-production-config-0.1.59.md  ★ the config as it actually runs; C17 reverses two 11-02 verdicts
+  16-production-config-0.1.59.md  the 11-12 config; superseded by 17, kept as history
+  17-production-config-0.1.72.md  ★ the config as it runs now; two mandatory keys, and the single-card warning
 configs/
-  production-config-0.1.59.json  redacted snapshot: 55 args / 45 env, placeholders for paths + port
+  production-config-0.1.72.json  ★ redacted snapshot: 59 args / 43 env, placeholders for paths + port
+  production-config-0.1.59.json  the 11-12 snapshot, 55 args / 45 env — do not copy onto 0.1.72
 scripts/
   measure_steady.sh             decode: pre-condition + measure, with the hit-rate plateau check
   measure_prefill.py            prefill: nonce per request, `reused == 0` enforced, reads /metrics
