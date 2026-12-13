@@ -101,6 +101,11 @@ worth repeating because the config file is the thing people copy:
 
 ## 5. ⚠️ The box is currently single-card, and this config is not
 
+> **Update 2026-12-13: it is a two-card box again** — 2 × 16368 MiB, 92.2 GiB RAM, and the config below
+> ran on it unchanged (with engine 0.1.79 and 7 extra env keys) through 2026-12-13. The current snapshot
+> and its baseline are [`21`](21-production-config-0.1.79.md). Everything in this section describes the
+> 2026-12-07 single-card state and is kept because the reasoning applies again if the pair leaves.
+
 Measured 2026-12-07, after a hardware change that is not otherwise documented here:
 
 | | docs/16 (2026-11-12) | measured 2026-12-07 |

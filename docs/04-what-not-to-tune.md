@@ -413,6 +413,29 @@ the contention it adds is larger than the wake-up latency it saves. Do not touch
 
 ---
 
+## 18. `STRATA_SPLIT_OVERLAP` — closed on two cards, and the upstream figure is not yours
+
+The knob is real and it is in the engine, but it is **off whenever `--pipeline-windows` is on**, so
+"trying it" means giving up pw2. Measured that way: **−11% to −22% decode** on five workloads, prefill
+flat, probes identical. Upstream's 53 → 70.1 tok/s is **2× 7900 XTX**; PR #8124's +11.35% is **4 cards**,
+and its own CUDA 2-card control was already negative (−3.9% / −2.2%).
+
+**Verdict: rejected, and the whole #8124 line is closed for this box.** Full arms in
+[`19`](19-split-overlap-2cards.md).
+
+---
+
+## 19. `GPU_PINNED_MIN_XFER_SIZE=1000000` — not a decode knob, and not a stability fix
+
+From PR #9341 (same card count, same model). One env key, no rebuild: 48-token arm **65.0 → 65.0**,
+`hard_long` **+2.4%**, `easy_short` 64 tok **−9%** (unexplained), fill **100–115 s → 86 s**.
+
+**Verdict: not a speedup.** It is kept for the fill time, on probation, and it is **not** evidence that
+the two hard hangs are fixed — those logged ring hang / BACO, the PR's case is a fence-wait timeout.
+[`20`](20-pinned-min-xfer.md) has the arms and the caveat.
+
+---
+
 ## Summary: what to keep
 
 If you are on gfx906 with a layer split, the configuration that survived all of this is:

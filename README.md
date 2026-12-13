@@ -25,12 +25,25 @@ nothing**. That ratio is the useful part.
 > same engine on a real conversation decodes **44–48 tok/s**, up to 49. Measured properly, the model
 > upgrade was a net win. See [`docs/12-multiturn-probe.md`](docs/12-multiturn-probe.md).
 >
-> **The canonical config is now [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)**
-> (2026-12-07), with a walkthrough in [`docs/17`](docs/17-production-config-0.1.72.md). The 0.1.59 file
-> is kept as history and **must not be copied onto 0.1.72** — it lacks two keys that became mandatory in
-> upstream 0.2.23 ([`C19`](docs/07-corrections.md)). Two earlier verdicts were already reversed here
+> **The canonical config is now [`configs/production-config-0.1.79.json`](configs/production-config-0.1.79.json)**
+> (2026-12-13, engine 0.1.79), with a walkthrough in [`docs/21`](docs/21-production-config-0.1.79.md). The 0.1.59
+> file is kept as history and **must not be copied onto anything newer** — it lacks two keys that became
+> mandatory in upstream 0.2.23 ([`C19`](docs/07-corrections.md)). Two earlier verdicts were already reversed here
 > (`--aux-cpus auto` removed, `parallel` back to `1`) — see [`C17`](docs/07-corrections.md).
 > **If you want the config, take the JSON, not the prose.**
+
+---
+
+## 2026-12-13: v0.2.30 (engine 0.1.79), and two env experiments that did not pay
+
+| | |
+|---|---|
+| **New engine, same config** | v0.2.29 → **v0.2.30** (0.1.78 → **0.1.79**). Decode 900 tok median **74.40 → 78.79 / 80.74** (+5.9% / +8.5%); 82K cold prefill **1025.4 → 1025.6** — nothing. Rebuilt as 181 upstream changes plus the same 247-file graft and P18, then verified **blob by blob** against the tag (2983 files, 0 differing) — [`docs/18`](docs/18-upgrade-0.2.30.md) |
+| **`STRATA_SPLIT_OVERLAP` is closed for two cards** | It is off whenever `--pipeline-windows` is on, so testing it means trading pw2 for pw0. Measured: **−11% to −22% decode**, prefill flat. The 53 → 70.1 tok/s in upstream's `MULTI_GPU.md` is 2× **7900 XTX**; PR #8124's +11.35% is **4 cards**, and its own CUDA 2-card control was −3.9% / −2.2% — [`docs/19`](docs/19-split-overlap-2cards.md) |
+| **`GPU_PINNED_MIN_XFER_SIZE` is kept, but not as a hang fix** | 48-token arm 65.0 → 65.0; `hard_long` +2.4%; **`easy_short` −9%, unexplained**; fill 100–115 s → **86 s** (95 s on 0.1.79, so not stable). Our two hangs logged *ring hang / BACO*; PR #9341's case is a *fence-wait timeout* — same card count is not the same mechanism, and no hang has occurred since to compare — [`docs/20`](docs/20-pinned-min-xfer.md) |
+| **New canonical config** | [`configs/production-config-0.1.79.json`](configs/production-config-0.1.79.json) — **59 args, identical to 0.1.72 / 50 env**. The 7 added keys are six H16 kernel switches plus the transfer threshold. Walkthrough: [`docs/21`](docs/21-production-config-0.1.79.md) |
+| **The box is two cards again** | **2 × 16368 MiB**, **92.2 GiB** RAM as of 2026-12-13. The 12-07 single-card interlude is recorded in [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not) and still applies if it recurs |
+| **Upstream still has no gfx906 target** | 0.2.30 ships engine bundles for **rdna2 / rdna3 / rx6000 / 7900 / 9070 / halo** only, and the release note says the other engine families are carried unchanged. The three HIP commits in this range are `--kv-grow`, q4-lite and gfx11/12 WMMA — none of them reaches this path |
 
 ---
 
@@ -228,9 +241,13 @@ docs/
   14-host-side-switches.md      ★ the last three knobs, and the two instruments that were lying
   15-why-decode-stops.md        ★ the ceiling: four explanations that do not survive, two that do
   16-production-config-0.1.59.md  the 11-12 config; superseded by 17, kept as history
-  17-production-config-0.1.72.md  ★ the config as it runs now; two mandatory keys, and the single-card warning
+  17-production-config-0.1.72.md  the config as it ran on 12-07; two mandatory keys, and the single-card warning
+  18-upgrade-0.2.30.md          ★ v0.2.30 / 0.1.79: +6–8% decode, prefill unchanged, tree verified per blob
+  19-split-overlap-2cards.md    ★ the overlap knob is off beside pipelining; measured −11% to −22%
+  20-pinned-min-xfer.md         one env key: no decode cost, one −9% cell, a faster fill, not a hang fix
+  21-production-config-0.1.79.md  ★ the config as it runs now; 7 new env keys, two cards
 configs/
-  production-config-0.1.72.json  ★ redacted snapshot: 59 args / 43 env, placeholders for paths + port
+  production-config-0.1.79.json  ★ redacted snapshot: 59 args / 50 env, placeholders for paths + port
 scripts/
   measure_steady.sh             decode: pre-condition + measure, with the hit-rate plateau check
   measure_prefill.py            prefill: nonce per request, `reused == 0` enforced, reads /metrics

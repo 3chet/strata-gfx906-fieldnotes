@@ -1,0 +1,11 @@
+﻿arm,engine,bin_md5,metric,n,value,unit,detail
+PRE,0.1.78,57c3aacb,prefill_cold_82k,2,1025.40,tok_per_s,"1027.8 / 1023.0"
+PRE,0.1.78,57c3aacb,decode_900_median,6,74.40,tok_per_s,"mean 74.43, min 65.38, max 79.97"
+PRE,0.1.78,57c3aacb,fill_seconds,2,107.50,s,"100 / 115 across restarts"
+POST_run1,0.1.79,eb33754c,prefill_cold_82k,2,1020.15,tok_per_s,"1014.7 / 1025.6"
+POST_run1,0.1.79,eb33754c,decode_900_median,6,80.74,tok_per_s,"mean 79.60, min 69.59, max 84.39"
+POST_run1,0.1.79,eb33754c,fill_seconds,1,95,s,""
+POST_run1,0.1.79,eb33754c,needle_82k,1,1,count,"XQ-77431-DELTA, exact hit"
+POST_run1,0.1.79,eb33754c,probes_pass,4,4,count,"repeat / calc / cap / list"
+POST_run2,0.1.79,eb33754c,prefill_cold_82k,1,1036.10,tok_per_s,"no restart between runs"
+POST_run2,0.1.79,eb33754c,decode_900_median,6,78.79,tok_per_s,"mean 77.69, min 67.06, max 83.88"

@@ -26,11 +26,24 @@
 > **前缀是冷的、复用率 0%**。同一个引擎在同一会话里连续追问是 **44~48 tok/s**，最高 49。
 > 用正确的尺子量，这次模型升级是净赚的。见 [`docs/12-multiturn-probe.md`](docs/12-multiturn-probe.md)。
 >
-> **权威配置现在是 [`configs/production-config-0.1.72.json`](configs/production-config-0.1.72.json)**
-> （2026-12-07），说明见 [`docs/17`](docs/17-production-config-0.1.72.md)。0.1.59 那份留作历史，
-> **不能照抄到 0.1.72 上**——它缺两个在 upstream 0.2.23 才变成必填的键（[`C19`](docs/07-corrections.md)）。
+> **权威配置现在是 [`configs/production-config-0.1.79.json`](configs/production-config-0.1.79.json)**
+> （2026-12-13，引擎 0.1.79），说明见 [`docs/21`](docs/21-production-config-0.1.79.md)。0.1.59 那份留作历史，
+> **不能照抄到新版本上**——它缺两个在 upstream 0.2.23 才变成必填的键（[`C19`](docs/07-corrections.md)）。
 > 更早已有两条结论在这里被推翻（`--aux-cpus auto` 已删、`parallel` 回到 `1`），见
 > [`C17`](docs/07-corrections.md)。**要抄配置请拿 JSON，不要抄正文。**
+
+---
+
+## 2026-12-13 引擎 0.1.79（v0.2.30），和两个没赚到的 env 实验
+
+| | |
+|---|---|
+| **换了引擎，配置没动** | v0.2.29 → **v0.2.30**（0.1.78 → **0.1.79**）。900 token decode 中位 **74.40 → 78.79 / 80.74**（+5.9% / +8.5%）；82K 冷 prefill **1025.4 → 1025.6**，等于没动。重建 = 181 个上游提交 + 同一套 247 文件 graft + P18，再**逐 blob** 与上游 tag 比对（2983 文件、0 个不一致）—— [`docs/18`](docs/18-upgrade-0.2.30.md) |
+| **`STRATA_SPLIT_OVERLAP` 双卡结案** | 只要开着 `--pipeline-windows` 它就是关的，所以"试它"＝拿 pw2 换 pw0。实测 **decode −11%~−22%**、prefill 持平。上游文档那个 53 → 70.1 tok/s 是 **2× 7900 XTX**；PR #8124 的 +11.35% 是 **4 卡**，它自己的 CUDA 双卡对照是 −3.9% / −2.2% —— [`docs/19`](docs/19-split-overlap-2cards.md) |
+| **`GPU_PINNED_MIN_XFER_SIZE` 留着，但别当成修挂** | 48 token 臂 65.0 → 65.0；`hard_long` +2.4%；**`easy_short` 低 9%，解释不了**；fill 100–115 s → **86 s**（0.1.79 上是 95 s，不稳定）。我们两次硬挂 dmesg 是 *ring hang / BACO*，PR #9341 的病例是 *fence 等待超时*——同卡数不等于同机理，之后没再挂过，无从比对 —— [`docs/20`](docs/20-pinned-min-xfer.md) |
+| **新权威配置** | [`configs/production-config-0.1.79.json`](configs/production-config-0.1.79.json)——**59 个 args，与 0.1.72 完全一致 / 50 个 env**。新增的 7 个键是 6 个 H16 内核开关 + 1 个传输阈值。逐项：[`docs/21`](docs/21-production-config-0.1.79.md) |
+| **机器又变回双卡** | 2026-12-13 实测 **2 × 16368 MiB**、**92.2 GiB** 内存。12-07 的单卡插曲记在 [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not)，再缺卡时照样适用 |
+| **上游仍然没有 gfx906 目标** | 0.2.30 的引擎包只发 **rdna2 / rdna3 / rx6000 / 7900 / 9070 / halo**，release note 明写其他引擎族原样搬。这一段里三条 HIP 提交分别是 `--kv-grow`、q4-lite、gfx11/12 WMMA——没有一条走我们这条路 |
 
 ---
 
@@ -187,10 +200,10 @@
 
 ## 硬件与基线
 
-> **2026-12-07**：下表是 **2026-11-02 ~ 11-12** 的状态——双卡、80 GB、引擎 0.1.55。
-> 当前是 **单卡、64 GB / 可见 60.72 GiB、引擎 0.1.72**，见
+> **2026-12-13**：又回到 **双卡**（2 × 16368 MiB、92.2 GiB 内存），引擎 **0.1.79**，基线见
+> [`docs/21 §4`](docs/21-production-config-0.1.79.md)。下表是 **2026-11-02 ~ 11-12** 的状态——双卡、80 GB、引擎 0.1.55；
+> 中间 12-07 有一段**单卡、64 GB / 可见 60.72 GiB** 的插曲，记在
 > [`docs/17 §5`](docs/17-production-config-0.1.72.md#5--the-box-is-currently-single-card-and-this-config-is-not)。
-> 双卡的数字**不能**搬到单卡上，单卡还没重测。
 
 | | |
 |---|---|
@@ -247,9 +260,13 @@ docs/
   14-host-side-switches.md      ★ 最后三个主机侧旋钮，以及两个在说谎的仪器
   15-why-decode-stops.md        ★ 天花板：四条不成立的解释，两条成立的
   16-production-config-0.1.59.md  11-12 的配置；已被 17 取代，留作历史
-  17-production-config-0.1.72.md  ★ 现役配置；两个必填键，以及单卡警告
+  17-production-config-0.1.72.md  12-07 那天的配置；两个必填键，以及单卡警告
+  18-upgrade-0.2.30.md          ★ 升到 v0.2.30 / 0.1.79：decode +6~8%，prefill 没动，树按 blob 逐个验过
+  19-split-overlap-2cards.md    ★ overlap 在开 pipelining 时是关的；实测 −11%~−22%
+  20-pinned-min-xfer.md         一个 env：不亏 decode、一格 −9% 解释不了、起服更快，但不是修挂
+  21-production-config-0.1.79.md  ★ 现役配置；7 个新 env，双卡
 configs/
-  production-config-0.1.72.json  ★ 脱敏快照：59 args / 43 env，路径与端口为占位符
+  production-config-0.1.79.json  ★ 脱敏快照：59 args / 50 env，路径与端口为占位符
 scripts/
   measure_steady.sh             decode：预热 + 采样，用命中率验证是否真到平台
   measure_prefill.py            prefill：每请求换 nonce、强制 `reused == 0`、数据取自 /metrics
